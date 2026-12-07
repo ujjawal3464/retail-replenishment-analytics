@@ -1,7 +1,7 @@
-scenario,policy,buffer_weeks,planned_lead_weeks,realized_lead_weeks,fill_rate,avg_inventory_gbp,demand_units,fulfilled_units,unfilled_units
-Base,Fixed target,1.75000000,1,1,0.89966402,20457.19646021,245256,220648,24608
-Unplanned delay,Fixed target,1.75000000,1,2,0.84761637,15919.34926787,245256,207883,37373
-Planned longer lead time,Fixed target,1.75000000,2,2,0.88922595,22353.17541798,245256,218088,27168
-Base,Forecast-based target,2.00000000,1,1,0.92933506,20460.66432126,245256,227925,17331
-Unplanned delay,Forecast-based target,2.00000000,1,2,0.86209104,15986.03272013,245256,211433,33823
-Planned longer lead time,Forecast-based target,2.00000000,2,2,0.91598167,21180.60602919,245256,224650,20606
+scenario,policy,buffer_weeks,planned_lead_weeks,realized_lead_weeks,fill_rate,avg_inventory_cu,avg_inventory_units,demand_units,fulfilled_units,unfilled_units
+Base,Fixed target,8.00000000,1,1,0.93939394,9343.70796447,192.90909091,132,124,8
+Unplanned delay,Fixed target,8.00000000,1,2,0.87121212,8946.31961960,184.68181818,132,115,17
+Planned longer lead time,Fixed target,8.00000000,2,2,0.90151515,9642.91609205,198.95454545,132,119,13
+Base,Forecast-based target,1.75000000,1,1,0.92424242,9825.30149133,201.18181818,132,122,10
+Unplanned delay,Forecast-based target,1.75000000,1,2,0.85606061,9491.73193756,194.04545455,132,113,19
+Planned longer lead time,Forecast-based target,1.75000000,2,2,0.90909091,10054.84026495,205.72727273,132,120,12

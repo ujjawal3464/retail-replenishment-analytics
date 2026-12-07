@@ -1,5 +1,5 @@
 period,model,wape,bias,selected_on_validation
-Validation,Last week,0.90368157,0.09356519,False
-Validation,Trailing 4 weeks,0.82259544,0.14093760,True
-Test,Last week,0.71195812,-0.01919627,False
-Test,Trailing 4 weeks,0.62298068,-0.01742363,True
+Validation,Last week,1.13223140,0.18181818,True
+Validation,Trailing 4 weeks,1.15805785,0.28409091,False
+Test,Last week,1.19696970,0.01515152,True
+Test,Trailing 4 weeks,1.16856061,-0.00189394,False

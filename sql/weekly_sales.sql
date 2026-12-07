@@ -1,57 +1,71 @@
--- Classify each line once, before selecting the training-only SKU cohort.
--- Invoice lines with matching values can be genuine repeats. Keep them at source grain.
-CREATE TEMP TABLE classified_invoices AS
-SELECT UPPER(TRIM(sku)) AS sku, TRIM(description) AS description,
-       quantity, price, invoice_date,
-       DATE(invoice_date, 'weekday 0', '-6 days') AS week,
-       CASE
-           WHEN UPPER(TRIM(invoice)) LIKE 'C%' OR quantity < 0 THEN 'cancellation or negative quantity'
-           WHEN invoice IS NULL OR invoice_date IS NULL OR quantity IS NULL
-                OR price IS NULL OR price <= 0 OR quantity <= 0 THEN 'missing or nonpositive field'
-           WHEN COALESCE(country, '') <> 'United Kingdom' THEN 'outside United Kingdom'
-           WHEN COALESCE(TRIM(sku), '') NOT GLOB '[0-9][0-9][0-9][0-9][0-9]*' THEN 'non-merchandise code'
-           WHEN invoice_date < '2009-12-07' OR invoice_date >= '2011-12-05' THEN 'partial boundary week'
-           ELSE 'included'
+-- Keep gross outbound sales and preserve stock record gaps as unknown.
+CREATE INDEX stock_key ON stock (store, product_id, start_on, end_on);
+
+CREATE TEMP TABLE classified_sales AS
+SELECT sales.*, DATE(sold_on, 'weekday 0', '-6 days') AS week,
+       CASE WHEN is_return = 1 THEN 'Return'
+            WHEN quantity <= 0 THEN 'Nonpositive quantity'
+            WHEN sold_on < start_on OR sold_on >= end_before THEN 'Partial boundary week'
+            ELSE 'Included sale'
        END AS disposition
-FROM invoices;
+FROM sales CROSS JOIN settings;
 
 CREATE TEMP VIEW intake_audit AS
-SELECT disposition, COUNT(*) AS lines
-FROM classified_invoices
-GROUP BY disposition;
+SELECT 'Sales' AS source, disposition AS metric, COUNT(*) AS rows
+FROM classified_sales GROUP BY disposition
+UNION ALL SELECT 'Inventory', 'Source intervals', COUNT(*) FROM stock
+UNION ALL SELECT 'Inventory', 'Open-ended intervals', COUNT(*) FROM stock WHERE end_on = '9999-12-31'
+UNION ALL SELECT 'Inventory', 'Negative-balance intervals', COUNT(*) FROM stock WHERE on_hand < 0;
 
 CREATE TEMP TABLE selected_skus AS
 WITH training AS (
-    SELECT sku, SUM(quantity) AS training_units,
-           SUM(quantity * price) / SUM(quantity) AS training_selling_price,
-           COUNT(DISTINCT week) AS training_weeks_with_sales
-    FROM classified_invoices
-    WHERE disposition = 'included' AND week < '2010-12-06'
-    GROUP BY sku
-    HAVING COUNT(DISTINCT week) >= 26
-    ORDER BY training_units DESC, sku
-    LIMIT 25
+    SELECT s.store, s.product_id, SUM(s.quantity) AS training_units,
+           SUM(s.cost_of_goods) / SUM(s.quantity) AS training_unit_cost_cu,
+           COUNT(DISTINCT s.week) AS training_weeks_with_sales,
+           opening.on_hand AS opening_validation_units
+    FROM classified_sales AS s CROSS JOIN settings AS c
+    JOIN stock AS opening ON s.store = opening.store AND s.product_id = opening.product_id
+         AND DATE(c.validation_on, '-1 day') BETWEEN opening.start_on AND opening.end_on
+    WHERE s.disposition = 'Included sale' AND s.sold_on < c.validation_on AND opening.on_hand >= 0
+    GROUP BY s.store, s.product_id
+    HAVING COUNT(DISTINCT s.week) >= (SELECT min_training_weeks FROM settings)
+    ORDER BY training_units DESC, s.store, s.product_id
+    LIMIT (SELECT cohort_size FROM settings)
 ), descriptions AS (
-    SELECT c.sku, c.description,
-           ROW_NUMBER() OVER (PARTITION BY c.sku ORDER BY COUNT(*) DESC, c.description) AS rank
-    FROM classified_invoices AS c JOIN training USING (sku)
-    WHERE c.disposition = 'included' AND c.week < '2010-12-06' AND c.description <> ''
-    GROUP BY c.sku, c.description
+    SELECT s.store, s.product_id, s.product, s.division,
+           ROW_NUMBER() OVER (PARTITION BY s.store, s.product_id
+               ORDER BY COUNT(*) DESC, s.product, s.division) AS rank
+    FROM classified_sales AS s JOIN training USING (store, product_id) CROSS JOIN settings AS c
+    WHERE s.disposition = 'Included sale' AND s.sold_on < c.validation_on
+    GROUP BY s.store, s.product_id, s.product, s.division
 )
-SELECT t.*, COALESCE(d.description, t.sku) AS product
-FROM training AS t LEFT JOIN descriptions AS d ON d.sku = t.sku AND d.rank = 1;
+SELECT t.store || '/' || t.product_id AS sku, t.*, d.product, d.division
+FROM training AS t JOIN descriptions AS d USING (store, product_id)
+WHERE d.rank = 1;
 
+-- The source encodes each unchanged balance as an inclusive date interval.
+-- Expanding only the selected cohort keeps the daily range join small.
 CREATE TEMP VIEW sku_week AS
-WITH RECURSIVE calendar(week) AS (
-    SELECT '2009-12-07'
+WITH RECURSIVE calendar(day) AS (
+    SELECT start_on FROM settings
     UNION ALL
-    SELECT DATE(week, '+7 days') FROM calendar WHERE week < '2011-11-28'
+    SELECT DATE(day, '+1 day') FROM calendar WHERE DATE(day, '+1 day') < (SELECT end_before FROM settings)
+), dates AS (
+    SELECT day, DATE(day, 'weekday 0', '-6 days') AS week FROM calendar
+), inventory AS (
+    SELECT dates.week, p.sku, COUNT(i.on_hand) AS stock_days_observed,
+           SUM(i.on_hand = 0) AS zero_stock_days, SUM(i.on_hand < 0) AS negative_stock_days,
+           MAX(CASE WHEN STRFTIME('%w', dates.day) = '0' THEN i.on_hand END) AS week_end_on_hand_units
+    FROM dates CROSS JOIN selected_skus AS p LEFT JOIN stock AS i
+         ON p.store = i.store AND p.product_id = i.product_id AND dates.day BETWEEN i.start_on AND i.end_on
+    GROUP BY dates.week, p.sku
 ), observed AS (
-    SELECT c.week, c.sku, SUM(c.quantity) AS units
-    FROM classified_invoices AS c JOIN selected_skus USING (sku)
-    WHERE c.disposition = 'included'
-    GROUP BY c.week, c.sku
+    SELECT s.week, p.sku, SUM(s.quantity) AS units
+    FROM classified_sales AS s JOIN selected_skus AS p USING (store, product_id)
+    WHERE s.disposition = 'Included sale'
+    GROUP BY s.week, p.sku
 )
-SELECT calendar.week, selected_skus.sku, COALESCE(observed.units, 0) AS units
-FROM calendar CROSS JOIN selected_skus
-LEFT JOIN observed ON observed.week = calendar.week AND observed.sku = selected_skus.sku;
+SELECT i.week, i.sku, COALESCE(o.units, 0) AS observed_sales_units, i.stock_days_observed,
+       COALESCE(i.zero_stock_days, 0) AS zero_stock_days,
+       COALESCE(i.negative_stock_days, 0) AS negative_stock_days, i.week_end_on_hand_units
+FROM inventory AS i LEFT JOIN observed AS o USING (week, sku);

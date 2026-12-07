@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from replenishment.model import InventoryState, choose_policy, forecast_series, order_up_to, replay
+from replenishment.model import FIXED, InventoryState, build_reorder_list, choose_policy, forecast_series, order_up_to, replay
 
 
 class ReplenishmentTests(unittest.TestCase):
@@ -32,9 +32,23 @@ class ReplenishmentTests(unittest.TestCase):
         self.assertEqual(opening.receipts[1].tolist(), [2])
 
     def test_policy_selection_respects_service_threshold(self):
-        cases = pd.DataFrame({"fill_rate": [.94, .95, .98], "avg_inventory_gbp": [40, 60, 70]})
+        cases = pd.DataFrame({"fill_rate": [.94, .95, .98], "avg_inventory_cu": [40, 60, 70]})
         self.assertEqual(choose_policy(cases).name, 1)
         self.assertEqual(choose_policy(cases.assign(fill_rate=[.92, .93, .91])).name, 1)
+
+    def test_reorder_list_withholds_unknown_or_negative_stock(self):
+        skus = ["A", "B", "C"]
+        actual = pd.DataFrame([[2, 2, 2]], index=pd.to_datetime(["2026-04-13"]), columns=skus)
+        products = pd.DataFrame({"sku": skus, "store": ["1"] * 3, "product_id": skus,
+                                 "product": skus, "training_unit_cost_cu": [1, 1, 1]})
+        policy = pd.Series({"policy": FIXED, "buffer_weeks": 0})
+        plan = build_reorder_list(actual, products, pd.Series([0, pd.NA, -2], index=skus, dtype="Float64"),
+                                  policy, "Last week", np.array([2, 2, 2])).set_index("sku")
+        self.assertEqual(plan.loc["A", "reorder_units"], 4)
+        self.assertTrue(pd.isna(plan.loc["B", "reorder_units"]))
+        self.assertTrue(pd.isna(plan.loc["C", "reorder_units"]))
+        self.assertEqual(plan.loc["B", "review_action"], "Check missing balance")
+        self.assertEqual(plan.loc["C", "review_action"], "Check negative balance")
 
 
 if __name__ == "__main__":

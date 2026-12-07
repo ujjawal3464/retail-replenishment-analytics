@@ -1,7 +1,8 @@
-disposition,lines
-cancellation or negative quantity,22951
-included,925987
-missing or nonpositive field,2750
-non-merchandise code,2650
-outside United Kingdom,83169
-partial boundary week,29864
+source,metric,rows
+Inventory,Negative-balance intervals,1380
+Inventory,Open-ended intervals,22701
+Inventory,Source intervals,284755
+Sales,Included sale,117146
+Sales,Nonpositive quantity,2
+Sales,Partial boundary week,1112
+Sales,Return,7491
