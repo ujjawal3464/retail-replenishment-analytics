@@ -1,0 +1,7 @@
+scenario,policy,buffer_weeks,planned_lead_weeks,realized_lead_weeks,fill_rate,avg_inventory_gbp,demand_units,fulfilled_units,unfilled_units
+Base,Fixed target,1.75000000,1,1,0.89966402,20457.19646021,245256,220648,24608
+Unplanned delay,Fixed target,1.75000000,1,2,0.84761637,15919.34926787,245256,207883,37373
+Planned longer lead time,Fixed target,1.75000000,2,2,0.88922595,22353.17541798,245256,218088,27168
+Base,Forecast-based target,2.00000000,1,1,0.92933506,20460.66432126,245256,227925,17331
+Unplanned delay,Forecast-based target,2.00000000,1,2,0.86209104,15986.03272013,245256,211433,33823
+Planned longer lead time,Forecast-based target,2.00000000,2,2,0.91598167,21180.60602919,245256,224650,20606
