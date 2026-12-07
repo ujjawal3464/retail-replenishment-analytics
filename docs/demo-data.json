@@ -1,0 +1,325 @@
+{
+  "weeks": 11,
+  "pairs": 25,
+  "reviewDate": "2026-04-20",
+  "stockDate": "2026-04-19",
+  "scenarios": [
+    {
+      "plannedWeeks": 1,
+      "actualWeeks": 1,
+      "policies": [
+        {
+          "name": "Fixed target",
+          "fill": 0.93939394,
+          "value": 9343.70796447,
+          "fulfilled": 124,
+          "demand": 132
+        },
+        {
+          "name": "Forecast-based target",
+          "fill": 0.92424242,
+          "value": 9825.30149133,
+          "fulfilled": 122,
+          "demand": 132
+        }
+      ]
+    },
+    {
+      "plannedWeeks": 1,
+      "actualWeeks": 2,
+      "policies": [
+        {
+          "name": "Fixed target",
+          "fill": 0.87121212,
+          "value": 8946.3196196,
+          "fulfilled": 115,
+          "demand": 132
+        },
+        {
+          "name": "Forecast-based target",
+          "fill": 0.85606061,
+          "value": 9491.73193756,
+          "fulfilled": 113,
+          "demand": 132
+        }
+      ]
+    },
+    {
+      "plannedWeeks": 2,
+      "actualWeeks": 2,
+      "policies": [
+        {
+          "name": "Fixed target",
+          "fill": 0.90151515,
+          "value": 9642.91609205,
+          "fulfilled": 119,
+          "demand": 132
+        },
+        {
+          "name": "Forecast-based target",
+          "fill": 0.90909091,
+          "value": 10054.84026495,
+          "fulfilled": 120,
+          "demand": 132
+        }
+      ]
+    }
+  ],
+  "orders": [
+    {
+      "store": "STR-1006",
+      "sku": "PROD-100439",
+      "onHand": 0,
+      "target": 9,
+      "quantity": 9,
+      "action": "Reorder"
+    },
+    {
+      "store": "STR-1038",
+      "sku": "PROD-100439",
+      "onHand": 0,
+      "target": 9,
+      "quantity": 9,
+      "action": "Reorder"
+    },
+    {
+      "store": "STR-1026",
+      "sku": "PROD-140871",
+      "onHand": 0,
+      "target": 8,
+      "quantity": 8,
+      "action": "Reorder"
+    },
+    {
+      "store": "STR-1229",
+      "sku": "PROD-100439",
+      "onHand": 0,
+      "target": 8,
+      "quantity": 8,
+      "action": "Reorder"
+    },
+    {
+      "store": "STR-1006",
+      "sku": "PROD-100438",
+      "onHand": 0,
+      "target": 7,
+      "quantity": 7,
+      "action": "Reorder"
+    },
+    {
+      "store": "STR-1145",
+      "sku": "PROD-100436",
+      "onHand": 0,
+      "target": 7,
+      "quantity": 7,
+      "action": "Reorder"
+    },
+    {
+      "store": "STR-1235",
+      "sku": "PROD-140871",
+      "onHand": 6,
+      "target": 13,
+      "quantity": 7,
+      "action": "Reorder"
+    },
+    {
+      "store": "STR-1163",
+      "sku": "PROD-140869",
+      "onHand": 2,
+      "target": 8,
+      "quantity": 6,
+      "action": "Reorder"
+    },
+    {
+      "store": "STR-1006",
+      "sku": "PROD-100805",
+      "onHand": 3,
+      "target": 8,
+      "quantity": 5,
+      "action": "Reorder"
+    },
+    {
+      "store": "STR-1080",
+      "sku": "PROD-140871",
+      "onHand": 5,
+      "target": 10,
+      "quantity": 5,
+      "action": "Reorder"
+    },
+    {
+      "store": "STR-1305",
+      "sku": "PROD-140871",
+      "onHand": 5,
+      "target": 10,
+      "quantity": 5,
+      "action": "Reorder"
+    },
+    {
+      "store": "STR-1080",
+      "sku": "PROD-140870",
+      "onHand": 3,
+      "target": 7,
+      "quantity": 4,
+      "action": "Reorder"
+    },
+    {
+      "store": "STR-1198",
+      "sku": "PROD-140871",
+      "onHand": 3,
+      "target": 7,
+      "quantity": 4,
+      "action": "Reorder"
+    },
+    {
+      "store": "STR-1253",
+      "sku": "PROD-140870",
+      "onHand": 5,
+      "target": 9,
+      "quantity": 4,
+      "action": "Reorder"
+    },
+    {
+      "store": "STR-1253",
+      "sku": "PROD-140871",
+      "onHand": 5,
+      "target": 9,
+      "quantity": 4,
+      "action": "Reorder"
+    },
+    {
+      "store": "STR-1235",
+      "sku": "PROD-140870",
+      "onHand": 4,
+      "target": 7,
+      "quantity": 3,
+      "action": "Reorder"
+    },
+    {
+      "store": "STR-1006",
+      "sku": "PROD-140871",
+      "onHand": 5,
+      "target": 7,
+      "quantity": 2,
+      "action": "Reorder"
+    },
+    {
+      "store": "STR-1094",
+      "sku": "PROD-100804",
+      "onHand": 6,
+      "target": 7,
+      "quantity": 1,
+      "action": "Reorder"
+    },
+    {
+      "store": "STR-1229",
+      "sku": "PROD-140871",
+      "onHand": 6,
+      "target": 7,
+      "quantity": 1,
+      "action": "Reorder"
+    },
+    {
+      "store": "STR-1074",
+      "sku": "PROD-140871",
+      "onHand": 8,
+      "target": 8,
+      "quantity": 0,
+      "action": "Hold"
+    },
+    {
+      "store": "STR-1350",
+      "sku": "PROD-100803",
+      "onHand": 11,
+      "target": 7,
+      "quantity": 0,
+      "action": "Hold"
+    },
+    {
+      "store": "STR-1044",
+      "sku": "PROD-100805",
+      "onHand": null,
+      "target": 7,
+      "quantity": null,
+      "action": "Check missing balance"
+    },
+    {
+      "store": "STR-1075",
+      "sku": "PROD-100439",
+      "onHand": -7,
+      "target": 9,
+      "quantity": null,
+      "action": "Check negative balance"
+    },
+    {
+      "store": "STR-1163",
+      "sku": "PROD-100437",
+      "onHand": null,
+      "target": 7,
+      "quantity": null,
+      "action": "Check missing balance"
+    },
+    {
+      "store": "STR-1163",
+      "sku": "PROD-100439",
+      "onHand": null,
+      "target": 7,
+      "quantity": null,
+      "action": "Check missing balance"
+    }
+  ],
+  "exampleSku": "STR-1026/PROD-140871",
+  "exampleTargets": [
+    [
+      {
+        "week": "2026-03-09",
+        "target": 8
+      },
+      {
+        "week": "2026-03-16",
+        "target": 8
+      },
+      {
+        "week": "2026-03-23",
+        "target": 8
+      },
+      {
+        "week": "2026-03-30",
+        "target": 8
+      },
+      {
+        "week": "2026-04-06",
+        "target": 8
+      },
+      {
+        "week": "2026-04-13",
+        "target": 8
+      }
+    ],
+    [
+      {
+        "week": "2026-03-09",
+        "target": 2
+      },
+      {
+        "week": "2026-03-16",
+        "target": 4
+      },
+      {
+        "week": "2026-03-23",
+        "target": 8
+      },
+      {
+        "week": "2026-03-30",
+        "target": 4
+      },
+      {
+        "week": "2026-04-06",
+        "target": 2
+      },
+      {
+        "week": "2026-04-13",
+        "target": 4
+      }
+    ]
+  ]
+}
