@@ -3,166 +3,111 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f8f3">
-  <meta name="description" content="An interactive retail inventory case study. See how two ordering rules respond to a late delivery.">
-  <title>Retail Replenishment | An interactive case study</title>
+  <meta name="description" content="Watch a store receive stock, sell it, and reorder it in a live inventory simulation.">
+  <meta name="theme-color" content="#f4f6ee">
+  <title>Retail Replenishment Simulator</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="demo.css">
-  <script src="demo.js" defer></script>
+  <script type="module" src="demo.js"></script>
 </head>
 <body>
-  <a class="skip" href="#walkthrough">Skip to walkthrough</a>
-  <header class="masthead wrap">
-    <a class="wordmark" href="#top"><span class="brand-mark" aria-hidden="true"></span>Retail Replenishment</a>
-    <nav aria-label="Project links">
-      <a href="#orders">Order list</a>
-      <a href="https://github.com/ujjawal3464/retail-replenishment-analytics">GitHub</a>
+  <a class="skip" href="#walkthrough">Skip to simulator</a>
+  <header class="site-bar wrap">
+    <a href="./" class="wordmark"><span aria-hidden="true"></span>Retail Replenishment</a>
+    <nav aria-label="Portfolio links">
+      <a href="https://github.com/ujjawal3464/retail-replenishment-analytics">GitHub case study</a>
+      <a href="https://raw.githubusercontent.com/ujjawal3464/retail-replenishment-analytics/main/results/reorder_plan.xlsx">Excel reorder list</a>
     </nav>
   </header>
 
-  <main id="top" class="wrap">
-    <section class="hero" aria-labelledby="title">
-      <div class="hero-copy">
-        <p class="eyebrow">Supply chain case study</p>
-        <h1 id="title">How much stock<br class="wide-break"> is enough<span>?</span></h1>
-        <p class="intro">Follow a retail buyer’s reorder decision. See how two ordering rules handle the same sales history, and what happens when a delivery is late.</p>
-        <div class="hero-actions">
-          <button class="button primary" id="start" type="button" disabled><span class="play-mark" aria-hidden="true"></span>Play the story</button>
-          <a class="button secondary" href="#orders">See the order list</a>
-        </div>
-        <p class="scope" id="scope">2025–2026 sales and stock records · 25 store–SKU pairs · 11 test weeks</p>
+  <main class="wrap" id="walkthrough">
+    <div class="page-title">
+      <div>
+        <h1>Retail replenishment simulator</h1>
+        <p>Follow the goods from the truck to the shelf, through checkout, and back to a new order.</p>
       </div>
+      <p class="example-id" id="example-id" hidden></p>
+    </div>
 
-      <aside class="hero-result" aria-label="Main result">
-        <div class="result-head"><span>FINAL TEST</span><span>FEB–APR 2026</span></div>
-        <div class="hero-result-body">
-          <p class="result-policy">Fixed reorder rule</p>
-          <p class="big-number" id="hero-fill">93.94%</p>
-          <p class="number-caption">of units filled in the simulation</p>
-          <div class="hero-bars" aria-hidden="true">
-            <span class="hero-bar fixed" id="hero-fixed-bar"></span>
-            <span class="hero-bar forecast" id="hero-forecast-bar"></span>
+    <section class="workspace" aria-label="Live store simulation">
+      <article class="floor-card card">
+        <header class="floor-header">
+          <h2>Store floor</h2>
+          <div class="transport" role="group" aria-label="Simulation playback">
+            <button class="button primary" type="button" id="run" disabled><span class="play-mark" aria-hidden="true"></span><span id="run-label">Run simulation</span></button>
+            <button class="button ghost" type="button" id="step" aria-label="Step to the next simulation event" disabled>Step</button>
+            <button class="button ghost" type="button" id="reset" disabled>Reset</button>
+            <label class="speed"><span class="sr-only">Playback speed</span><select id="speed" disabled><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
           </div>
-          <div class="result-foot"><strong id="hero-savings">4.9% less</strong><span>modeled inventory value<br>than the forecast-based rule</span></div>
+        </header>
+        <div class="stage">
+          <canvas id="store" width="1000" height="490" role="img" aria-label="Isometric store floor. Trucks unload at the left dock, stock fills the middle shelf, and shoppers take items to the checkout on the right. The live inventory and event log describe each change."></canvas>
+          <div class="scene-meta"><span><i id="run-dot" aria-hidden="true"></i><b id="mode">Ready</b></span><time id="clock">00:00</time></div>
         </div>
+        <div class="latest" id="latest" data-kind="truck"><span aria-hidden="true"></span><p id="latest-event">Ready for the opening delivery</p></div>
+        <p class="failure" id="failure" hidden>The simulator couldn’t load. <a href="https://github.com/ujjawal3464/retail-replenishment-analytics">Open the GitHub case study</a>.</p>
+        <noscript><p class="failure">Enable JavaScript to run the live store. <a href="https://github.com/ujjawal3464/retail-replenishment-analytics">Read the case study</a>.</p></noscript>
+      </article>
+
+      <aside class="stock-card card" aria-labelledby="live-heading">
+        <h2 id="live-heading">Live inventory</h2>
+        <div class="on-hand" id="on-hand-panel" data-state="normal">
+          <span>On shelf</span>
+          <strong id="on-hand">0</strong>
+          <div class="stock-gauge" aria-hidden="true"><div id="stock-fill"></div><i id="threshold-mark"></i></div>
+          <p>Reorder point <strong id="threshold-readout">3</strong></p>
+        </div>
+        <div class="counter-list">
+          <div><span>Incoming units</span><strong id="incoming">8</strong></div>
+          <div><span>Units bought</span><strong id="sold">0</strong></div>
+          <div><span>Missed purchases</span><strong id="missed">0</strong></div>
+        </div>
+        <div class="order-state" id="order-state" data-state="scheduled">
+          <p id="order-title">Opening delivery</p>
+          <span id="order-detail">8 units scheduled</span>
+        </div>
+        <section class="plot" aria-labelledby="plot-title">
+          <div class="section-heading"><h2 id="plot-title">Inventory over time</h2><span>Units</span></div>
+          <canvas id="chart" width="560" height="160" role="img" aria-label="Step chart of units on the shelf and the reorder point. Exact counts appear above."></canvas>
+          <div class="legend" aria-hidden="true"><span>On shelf</span><span>Reorder point</span></div>
+        </section>
       </aside>
     </section>
 
-    <section id="walkthrough" class="story" aria-labelledby="scene-title">
-      <div class="story-nav" role="group" aria-label="Story chapters">
-        <button type="button" data-step="0" aria-current="step"><span>01</span> The problem</button>
-        <button type="button" data-step="1"><span>02</span> What we tested</button>
-        <button type="button" data-step="2"><span>03</span> What changed</button>
-      </div>
-      <div class="story-body">
-        <div class="story-copy" aria-live="polite" aria-atomic="true">
-          <p class="eyebrow" id="scene-label">The problem</p>
-          <h2 id="scene-title" tabindex="-1">Monday. The shelf is empty.</h2>
-          <p id="scene-text">One store recorded zero units on hand for this item. The buyer needs to set a reorder quantity before the next delivery.</p>
+    <section class="under-floor" aria-label="Simulation controls and measurements">
+      <section class="settings card" aria-labelledby="settings-title">
+        <h2 id="settings-title">Change the conditions</h2>
+        <div class="inputs">
+          <label>Shopper traffic
+            <select id="demand" disabled><option value="quiet">Quiet</option><option value="steady" selected>Steady</option><option value="busy">Busy</option></select>
+          </label>
+          <label>Delivery time <output id="lead-value" for="lead">6s</output>
+            <input id="lead" type="range" min="3" max="16" value="6" disabled>
+          </label>
+          <label>Reorder point <output id="threshold-value" for="threshold">3</output>
+            <input id="threshold" type="range" min="1" max="7" value="3" disabled>
+          </label>
         </div>
+        <p>New orders bring on-shelf plus incoming units back to <strong id="target-copy">8</strong>. Changing delivery time applies to orders placed afterward.</p>
+      </section>
 
-        <div class="stage">
-          <div class="stage-content" data-panel="0">
-            <div class="stage-label"><span>Order proposal</span><span id="sample-store"></span></div>
-            <div class="shelf" id="shelf" aria-hidden="true"></div>
-            <div class="stage-caption"><strong id="sample-onhand">0 units on hand</strong><span id="sample-order">9 units proposed</span></div>
-            <p class="stage-note" id="sample-sku"></p>
-          </div>
-          <div class="stage-content" data-panel="1" hidden>
-            <div class="stage-label"><span>Two ways to set a target</span><span>Same sales history</span></div>
-            <div class="rules">
-              <div class="rule"><strong>Fixed target</strong><div class="target-history" data-history="0" role="img"></div><p>Several months of sales set a steady target.</p></div>
-              <div class="rule"><strong>Forecast-based target</strong><div class="target-history" data-history="1" role="img"></div><p>Last week’s sales update the target each week.</p></div>
-            </div>
-            <p class="stage-note">Bars show this item’s stock targets in its final six test weeks, on the same scale.</p>
-          </div>
-          <div class="stage-content" data-panel="2" hidden>
-            <div class="stage-label"><span>Delivery timeline</span><span>Illustration</span></div>
-            <div class="route" aria-hidden="true">
-              <div class="track" id="track"><i></i><i></i><i></i><span class="package" id="package"></span></div>
-              <div class="route-labels"><span>Order placed</span><span>Week 1</span><span>Week 2</span></div>
-            </div>
-            <div class="stage-caption"><strong id="timeline-plan">Expected in week 1</strong><span id="timeline-arrival">Arrives in week 2</span></div>
-            <a class="stage-note" href="#compare">See how the delay changed the results</a>
-          </div>
-        </div>
-      </div>
-      <div class="story-controls">
-        <button class="button secondary" type="button" id="play" disabled>Play walkthrough</button>
-        <p id="progress" aria-live="polite">Step 1 of 3</p>
-        <button class="button secondary" type="button" id="next" disabled>Next step</button>
-      </div>
-      <noscript><p class="error">You can read the full case and download the order list from <a href="https://github.com/ujjawal3464/retail-replenishment-analytics">the GitHub repository</a>.</p></noscript>
-      <p class="error" id="data-error" hidden>The interactive results couldn’t load. <a href="https://github.com/ujjawal3464/retail-replenishment-analytics/blob/main/results/policy_summary.csv">View the results on GitHub</a>.</p>
+      <section class="activity card" aria-labelledby="activity-title">
+        <h2 id="activity-title">Recent activity</h2>
+        <ol id="events"></ol>
+      </section>
     </section>
+    <p class="sr-only" id="announcer" aria-live="polite"></p>
 
-    <section class="comparison" id="compare" aria-labelledby="compare-title">
-      <div class="section-intro">
-        <p class="eyebrow">The results</p>
-        <h2 id="compare-title">What if the delivery is late?</h2>
-        <p id="compare-scope">Pick a delivery scenario. The chart compares both rules on the same 11 weeks of sales.</p>
-      </div>
-
-      <div class="compare-card">
-        <div class="scenarios" role="group" aria-label="Delivery lead-time scenarios">
-          <button type="button" data-scenario="0" aria-pressed="true" disabled>On time</button>
-          <button type="button" data-scenario="1" aria-pressed="false" disabled>Late delivery</button>
-          <button type="button" data-scenario="2" aria-pressed="false" disabled>Planned for two weeks</button>
-        </div>
-        <div class="comparison-layout">
-          <div class="bars">
-            <p class="bar-label"><span>Units filled</span><span>95% target</span></p>
-            <div class="measure" data-policy="0">
-              <div class="measure-label"><strong>Fixed target</strong><b data-fill>93.94%</b></div>
-              <div class="bar-track" aria-hidden="true"><span class="fill fixed" style="transform:scaleX(.9394)"></span><i></i></div>
-              <p data-measures>124 of 132 units · 9,344 CU on hand</p>
-            </div>
-            <div class="measure" data-policy="1">
-              <div class="measure-label"><strong>Forecast-based target</strong><b data-fill>92.42%</b></div>
-              <div class="bar-track" aria-hidden="true"><span class="fill forecast" style="transform:scaleX(.9242)"></span><i></i></div>
-              <p data-measures>122 of 132 units · 9,825 CU on hand</p>
-            </div>
-          </div>
-          <aside class="finding" aria-live="polite" aria-atomic="true">
-            <p class="eyebrow" id="scenario-plan">Planned 1 week · actual 1 week</p>
-            <h3 id="scenario-title">The fixed rule edged ahead.</h3>
-            <p id="scenario-result">It filled 2 more units and held 4.9% less modeled inventory value. Both rules missed the 95% target.</p>
-          </aside>
-        </div>
-        <p class="fine-print">These are simulated outcomes using recorded sales. CU means currency units as reported in the source data.</p>
-      </div>
-    </section>
-
-    <section class="orders" id="orders" aria-labelledby="orders-title">
-      <div class="section-intro">
-        <p class="eyebrow">The planning decision</p>
-        <h2 id="orders-title">What goes on the order?</h2>
-        <p id="order-summary">The April 20 review proposed 99 units and flagged four balances to check first.</p>
-      </div>
-      <div class="order-card">
-        <div class="table-scroll" tabindex="0" role="region" aria-label="Sample Excel reorder list">
-          <table>
-            <caption class="sr-only">Examples from the April 20, 2026 reorder list</caption>
-            <thead><tr><th scope="col">Store / SKU</th><th scope="col">On hand</th><th scope="col">Target</th><th scope="col">Reorder</th><th scope="col">Action</th></tr></thead>
-            <tbody id="order-rows"></tbody>
-          </table>
-        </div>
-        <div class="table-foot">
-          <p id="stock-caption">Recorded stock as of April 19, 2026. Assumes zero open purchase orders.</p>
-          <a class="button primary" href="https://raw.githubusercontent.com/ujjawal3464/retail-replenishment-analytics/main/results/reorder_plan.xlsx">Download the Excel list</a>
-        </div>
-      </div>
-    </section>
+    <footer class="footer">
+      <p id="source-note">A teaching simulation based on one row of the April 20, 2026 reorder list. Checkout timing, delivery timing, and the reorder point are demonstration settings.</p>
+      <nav aria-label="Project sources">
+        <a href="https://github.com/ujjawal3464/retail-replenishment-analytics/blob/main/docs/methodology.md">Project methodology</a>
+        <a href="https://www.coursera.org/learn/supply-chain-analytics-essentials">Coursera course</a>
+        <a href="https://doi.org/10.17632/27x8mjm8k4.1">Source data</a>
+      </nav>
+    </footer>
   </main>
-
-  <footer class="wrap footer">
-    <p>Based on an independent application of Rutgers’ <a href="https://www.coursera.org/learn/supply-chain-analytics-essentials">Supply Chain Analytics Essentials</a>.</p>
-    <nav aria-label="Sources">
-      <a href="https://doi.org/10.17632/27x8mjm8k4.1">Source data</a>
-      <a href="https://github.com/ujjawal3464/retail-replenishment-analytics/blob/main/docs/methodology.md">Methodology</a>
-    </nav>
-  </footer>
 </body>
 </html>
