@@ -3,111 +3,85 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Watch a store receive stock, sell it, and reorder it in a live inventory simulation.">
-  <meta name="theme-color" content="#f4f6ee">
-  <title>Retail Replenishment Simulator</title>
+  <meta name="description" content="A narrated 3D story: how much should a store order when the truck might be late? See the problem, the test and the decision, then take the controls.">
+  <meta name="theme-color" content="#1d2030">
+  <meta property="og:title" content="One Week Late">
+  <meta property="og:description" content="When deliveries run a week late, missed sales more than double. Watch it happen in 3D, then take the controls.">
+  <meta property="og:image" content="https://ujjawal3464.github.io/retail-replenishment-analytics/story-poster.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>One Week Late | Retail Replenishment</title>
+  <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="demo.css">
-  <script type="module" src="demo.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="story.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
+  <script type="module" src="story.mjs"></script>
 </head>
 <body>
-  <a class="skip" href="#walkthrough">Skip to simulator</a>
-  <header class="site-bar wrap">
-    <a href="./" class="wordmark"><span aria-hidden="true"></span>Retail Replenishment</a>
-    <nav aria-label="Portfolio links">
-      <a href="https://github.com/ujjawal3464/retail-replenishment-analytics">GitHub case study</a>
-      <a href="https://raw.githubusercontent.com/ujjawal3464/retail-replenishment-analytics/main/results/reorder_plan.xlsx">Excel reorder list</a>
-    </nav>
-  </header>
-
-  <main class="wrap" id="walkthrough">
-    <div class="page-title">
-      <div>
-        <h1>Retail replenishment simulator</h1>
-        <p>Follow the goods from the truck to the shelf, through checkout, and back to a new order.</p>
-      </div>
-      <p class="example-id" id="example-id" hidden></p>
-    </div>
-
-    <section class="workspace" aria-label="Live store simulation">
-      <article class="floor-card card">
-        <header class="floor-header">
-          <h2>Store floor</h2>
-          <div class="transport" role="group" aria-label="Simulation playback">
-            <button class="button primary" type="button" id="run" disabled><span class="play-mark" aria-hidden="true"></span><span id="run-label">Run simulation</span></button>
-            <button class="button ghost" type="button" id="step" aria-label="Step to the next simulation event" disabled>Step</button>
-            <button class="button ghost" type="button" id="reset" disabled>Reset</button>
-            <label class="speed"><span class="sr-only">Playback speed</span><select id="speed" disabled><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+  <main id="walkthrough">
+    <section class="stage" id="stage" data-mode="loading" aria-label="One Week Late, an interactive 3D story">
+      <div class="view" id="view">
+        <canvas id="scene" role="img" aria-label="A miniature town with one warehouse and 16 shoe stores. Trucks restock 25 shelves while shoppers come and go. Each missed sale leaves a red outline of a shoebox floating above its store."></canvas>
+        <div class="lens" aria-hidden="true"></div>
+        <header class="top"><h1><a href="./">One Week Late</a></h1><a href="https://github.com/ujjawal3464/retail-replenishment-analytics">GitHub</a></header>
+        <div class="score a" id="score-a" hidden><span></span><strong>0</strong><em>missed sales</em></div>
+        <div class="score b" id="score-b" hidden><span></span><strong>0</strong><em>missed sales</em></div>
+        <div class="seam" id="seam" aria-hidden="true"></div>
+        <div class="board" id="board" aria-live="polite"></div>
+        <div class="weekbar" id="weekbar" hidden><span id="week-label">Week 1 of 11</span><i><b id="week-fill"></b></i></div>
+        <div class="film" id="film-controls" hidden>
+          <p class="caption" id="caption"></p>
+          <input type="range" id="film-seek" min="0" max="150" step="0.1" value="0" aria-label="Position in the film">
+          <div class="bar">
+            <button type="button" id="film-play">Pause</button>
+            <button type="button" id="film-sound" aria-pressed="false">Sound off</button>
+            <div id="chapters" role="group" aria-label="Chapters"></div>
+            <button type="button" id="film-skip">Skip to controls</button>
           </div>
-        </header>
-        <div class="stage">
-          <canvas id="store" width="1000" height="490" role="img" aria-label="Isometric store floor. Trucks unload at the left dock, stock fills the middle shelf, and shoppers take items to the checkout on the right. The live inventory and event log describe each change."></canvas>
-          <div class="scene-meta"><span><i id="run-dot" aria-hidden="true"></i><b id="mode">Ready</b></span><time id="clock">00:00</time></div>
         </div>
-        <div class="latest" id="latest" data-kind="truck"><span aria-hidden="true"></span><p id="latest-event">Ready for the opening delivery</p></div>
-        <p class="failure" id="failure" hidden>The simulator couldn’t load. <a href="https://github.com/ujjawal3464/retail-replenishment-analytics">Open the GitHub case study</a>.</p>
-        <noscript><p class="failure">Enable JavaScript to run the live store. <a href="https://github.com/ujjawal3464/retail-replenishment-analytics">Read the case study</a>.</p></noscript>
-      </article>
+        <div class="intro" id="intro">
+          <h2>One week late</h2>
+          <p>How much should a store order when the truck might be late?</p>
+          <div><button type="button" class="go" id="start-sound">Play with sound</button><button type="button" id="start-silent">Play with captions only</button><button type="button" id="start-skip">Skip to controls</button></div>
+        </div>
+        <div class="tip" id="tip" hidden></div>
+        <p class="loading" id="loading">Building the town…</p>
+      </div>
 
-      <aside class="stock-card card" aria-labelledby="live-heading">
-        <h2 id="live-heading">Live inventory</h2>
-        <div class="on-hand" id="on-hand-panel" data-state="normal">
-          <span>On shelf</span>
-          <strong id="on-hand">0</strong>
-          <div class="stock-gauge" aria-hidden="true"><div id="stock-fill"></div><i id="threshold-mark"></i></div>
-          <p>Reorder point <strong id="threshold-readout">3</strong></p>
+      <aside class="panel" id="panel" aria-label="Simulation controls" hidden>
+        <div class="result" aria-live="polite">
+          <p id="result-line">Missed after 11 weeks</p>
+          <p class="big"><strong id="result-missed">8</strong> <span>of <b id="result-demand">132</b> sales</span></p>
+          <div class="meter" aria-hidden="true"><i id="meter-fill"></i><b style="left:95%"></b></div>
+          <p class="small"><b id="result-fill">93.9%</b> of sales filled. The goal is 95%.</p>
+          <p class="small">Average stock value: <b id="result-stock"></b></p>
         </div>
-        <div class="counter-list">
-          <div><span>Incoming units</span><strong id="incoming">8</strong></div>
-          <div><span>Units bought</span><strong id="sold">0</strong></div>
-          <div><span>Missed purchases</span><strong id="missed">0</strong></div>
-        </div>
-        <div class="order-state" id="order-state" data-state="scheduled">
-          <p id="order-title">Opening delivery</p>
-          <span id="order-detail">8 units scheduled</span>
-        </div>
-        <section class="plot" aria-labelledby="plot-title">
-          <div class="section-heading"><h2 id="plot-title">Inventory over time</h2><span>Units</span></div>
-          <canvas id="chart" width="560" height="160" role="img" aria-label="Step chart of units on the shelf and the reorder point. Exact counts appear above."></canvas>
-          <div class="legend" aria-hidden="true"><span>On shelf</span><span>Reorder point</span></div>
-        </section>
+        <fieldset><legend>Deliveries</legend>
+          <div class="segment"><label><input type="radio" name="late" value="0" checked><span>On time</span></label><label><input type="radio" name="late" value="1"><span>A week late</span></label></div>
+        </fieldset>
+        <label class="switch"><input type="checkbox" id="plan" disabled><span>Plan for the delay</span></label>
+        <fieldset><legend>Ordering rule</legend>
+          <div class="segment"><label><input type="radio" name="rule" value="fixed" checked><span>Steady target</span></label><label><input type="radio" name="rule" value="forecast"><span>Last week’s sales</span></label></div>
+        </fieldset>
+        <label class="slider">Safety stock <output id="buffer-value">8 weeks</output>
+          <input type="range" id="buffer" min="0" max="12" step="0.25" value="8"></label>
+        <label class="pick">Visit a shelf
+          <select id="shelf"><option value="">Whole town</option></select></label>
+        <div class="shelf" id="shelf-card" hidden><p id="shelf-title"></p><svg id="shelf-chart" viewBox="0 0 290 92" role="img"></svg><p class="key"><i></i>Sold <i class="r"></i>Missed, by week</p><button type="button" id="leave">Back to town</button></div>
+        <div class="actions"><button type="button" class="main" id="run">Pause</button><button type="button" id="replay">Watch the film</button></div>
       </aside>
+
+      <div class="fallback" id="fallback" hidden>
+        <img src="story-poster.jpg" loading="lazy" alt="A miniature town of 16 stores. Red outlines of missing shoeboxes float above three of them.">
+        <div><h2>One week late</h2><p>When every delivery runs a week late, missed sales rise from <b>8</b> to <b>17</b> of 132. Three of 25 shelves take the whole hit.</p><p class="small">The 3D version couldn’t start in this browser.</p></div>
+      </div>
+      <noscript><p class="loading">When every delivery runs a week late, missed sales rise from 8 to 17 of 132. Turn on JavaScript to see it in 3D.</p></noscript>
     </section>
-
-    <section class="under-floor" aria-label="Simulation controls and measurements">
-      <section class="settings card" aria-labelledby="settings-title">
-        <h2 id="settings-title">Change the conditions</h2>
-        <div class="inputs">
-          <label>Shopper traffic
-            <select id="demand" disabled><option value="quiet">Quiet</option><option value="steady" selected>Steady</option><option value="busy">Busy</option></select>
-          </label>
-          <label>Delivery time <output id="lead-value" for="lead">6s</output>
-            <input id="lead" type="range" min="3" max="16" value="6" disabled>
-          </label>
-          <label>Reorder point <output id="threshold-value" for="threshold">3</output>
-            <input id="threshold" type="range" min="1" max="7" value="3" disabled>
-          </label>
-        </div>
-        <p>New orders bring on-shelf plus incoming units back to <strong id="target-copy">8</strong>. Changing delivery time applies to orders placed afterward.</p>
-      </section>
-
-      <section class="activity card" aria-labelledby="activity-title">
-        <h2 id="activity-title">Recent activity</h2>
-        <ol id="events"></ol>
-      </section>
-    </section>
-    <p class="sr-only" id="announcer" aria-live="polite"></p>
-
-    <footer class="footer">
-      <p id="source-note">A teaching simulation based on one row of the April 20, 2026 reorder list. Checkout timing, delivery timing, and the reorder point are demonstration settings.</p>
-      <nav aria-label="Project sources">
-        <a href="https://github.com/ujjawal3464/retail-replenishment-analytics/blob/main/docs/methodology.md">Project methodology</a>
-        <a href="https://www.coursera.org/learn/supply-chain-analytics-essentials">Coursera course</a>
-        <a href="https://doi.org/10.17632/27x8mjm8k4.1">Source data</a>
-      </nav>
-    </footer>
   </main>
+  <footer>
+    <p>Simulated from real sales and stock records, Feb 2 to Apr 19, 2026. The town’s layout and people are illustrative. Each rule’s starting safety stock was chosen before the test. Other settings show what would have happened.</p>
+    <nav aria-label="Project links"><a href="https://github.com/ujjawal3464/retail-replenishment-analytics">Project</a><a href="https://github.com/ujjawal3464/retail-replenishment-analytics/blob/main/docs/methodology.md">Method</a><a href="simulator.html">Single-shelf simulator</a><a href="https://doi.org/10.17632/27x8mjm8k4.1">Data (CC BY 4.0)</a></nav>
+  </footer>
 </body>
 </html>

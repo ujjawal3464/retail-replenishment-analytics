@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Watch a store receive stock, sell it, and reorder it in a live inventory simulation.">
+  <meta name="theme-color" content="#f4f6ee">
+  <title>Single-shelf simulator | Retail Replenishment</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="demo.css">
+  <script type="module" src="demo.js"></script>
+</head>
+<body>
+  <a class="skip" href="#walkthrough">Skip to simulator</a>
+  <header class="site-bar wrap">
+    <a href="./" class="wordmark"><span aria-hidden="true"></span>Retail Replenishment</a>
+    <nav aria-label="Portfolio links">
+      <a href="./">3D story</a>
+      <a href="https://github.com/ujjawal3464/retail-replenishment-analytics">GitHub case study</a>
+      <a href="https://raw.githubusercontent.com/ujjawal3464/retail-replenishment-analytics/main/results/reorder_plan.xlsx">Excel reorder list</a>
+    </nav>
+  </header>
+
+  <main class="wrap" id="walkthrough">
+    <div class="page-title">
+      <div>
+        <h1>Retail replenishment simulator</h1>
+        <p>Follow the goods from the truck to the shelf, through checkout, and back to a new order.</p>
+      </div>
+      <p class="example-id" id="example-id" hidden></p>
+    </div>
+
+    <section class="workspace" aria-label="Live store simulation">
+      <article class="floor-card card">
+        <header class="floor-header">
+          <h2>Store floor</h2>
+          <div class="transport" role="group" aria-label="Simulation playback">
+            <button class="button primary" type="button" id="run" disabled><span class="play-mark" aria-hidden="true"></span><span id="run-label">Run simulation</span></button>
+            <button class="button ghost" type="button" id="step" aria-label="Step to the next simulation event" disabled>Step</button>
+            <button class="button ghost" type="button" id="reset" disabled>Reset</button>
+            <label class="speed"><span class="sr-only">Playback speed</span><select id="speed" disabled><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+          </div>
+        </header>
+        <div class="stage">
+          <canvas id="store" width="1000" height="490" role="img" aria-label="Isometric store floor. Trucks unload at the left dock, stock fills the middle shelf, and shoppers take items to the checkout on the right. The live inventory and event log describe each change."></canvas>
+          <div class="scene-meta"><span><i id="run-dot" aria-hidden="true"></i><b id="mode">Ready</b></span><time id="clock">00:00</time></div>
+        </div>
+        <div class="latest" id="latest" data-kind="truck"><span aria-hidden="true"></span><p id="latest-event">Ready for the opening delivery</p></div>
+        <p class="failure" id="failure" hidden>The simulator couldn’t load. <a href="https://github.com/ujjawal3464/retail-replenishment-analytics">Open the GitHub case study</a>.</p>
+        <noscript><p class="failure">Enable JavaScript to run the live store. <a href="https://github.com/ujjawal3464/retail-replenishment-analytics">Read the case study</a>.</p></noscript>
+      </article>
+
+      <aside class="stock-card card" aria-labelledby="live-heading">
+        <h2 id="live-heading">Live inventory</h2>
+        <div class="on-hand" id="on-hand-panel" data-state="normal">
+          <span>On shelf</span>
+          <strong id="on-hand">0</strong>
+          <div class="stock-gauge" aria-hidden="true"><div id="stock-fill"></div><i id="threshold-mark"></i></div>
+          <p>Reorder point <strong id="threshold-readout">3</strong></p>
+        </div>
+        <div class="counter-list">
+          <div><span>Incoming units</span><strong id="incoming">8</strong></div>
+          <div><span>Units bought</span><strong id="sold">0</strong></div>
+          <div><span>Missed purchases</span><strong id="missed">0</strong></div>
+        </div>
+        <div class="order-state" id="order-state" data-state="scheduled">
+          <p id="order-title">Opening delivery</p>
+          <span id="order-detail">8 units scheduled</span>
+        </div>
+        <section class="plot" aria-labelledby="plot-title">
+          <div class="section-heading"><h2 id="plot-title">Inventory over time</h2><span>Units</span></div>
+          <canvas id="chart" width="560" height="160" role="img" aria-label="Step chart of units on the shelf and the reorder point. Exact counts appear above."></canvas>
+          <div class="legend" aria-hidden="true"><span>On shelf</span><span>Reorder point</span></div>
+        </section>
+      </aside>
+    </section>
+
+    <section class="under-floor" aria-label="Simulation controls and measurements">
+      <section class="settings card" aria-labelledby="settings-title">
+        <h2 id="settings-title">Change the conditions</h2>
+        <div class="inputs">
+          <label>Shopper traffic
+            <select id="demand" disabled><option value="quiet">Quiet</option><option value="steady" selected>Steady</option><option value="busy">Busy</option></select>
+          </label>
+          <label>Delivery time <output id="lead-value" for="lead">6s</output>
+            <input id="lead" type="range" min="3" max="16" value="6" disabled>
+          </label>
+          <label>Reorder point <output id="threshold-value" for="threshold">3</output>
+            <input id="threshold" type="range" min="1" max="7" value="3" disabled>
+          </label>
+        </div>
+        <p>New orders bring on-shelf plus incoming units back to <strong id="target-copy">8</strong>. Changing delivery time applies to orders placed afterward.</p>
+      </section>
+
+      <section class="activity card" aria-labelledby="activity-title">
+        <h2 id="activity-title">Recent activity</h2>
+        <ol id="events"></ol>
+      </section>
+    </section>
+    <p class="sr-only" id="announcer" aria-live="polite"></p>
+
+    <footer class="footer">
+      <p id="source-note">A teaching simulation based on one row of the April 20, 2026 reorder list. Checkout timing, delivery timing, and the reorder point are demonstration settings.</p>
+      <nav aria-label="Project sources">
+        <a href="https://github.com/ujjawal3464/retail-replenishment-analytics/blob/main/docs/methodology.md">Project methodology</a>
+        <a href="https://www.coursera.org/learn/supply-chain-analytics-essentials">Coursera course</a>
+        <a href="https://doi.org/10.17632/27x8mjm8k4.1">Source data</a>
+      </nav>
+    </footer>
+  </main>
+</body>
+</html>

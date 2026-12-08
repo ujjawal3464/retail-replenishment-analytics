@@ -1,20 +1,26 @@
-# Retail Replenishment and Inventory Tradeoffs
+# One Week Late
 
-[**Run the live store simulator**](https://ujjawal3464.github.io/retail-replenishment-analytics/?play=1#walkthrough) · [Download the Excel reorder list](results/reorder_plan.xlsx)
+[![A miniature 3D town of 16 shoe stores. With deliveries on time, 8 sales are missed. A week late, 17 are missed.](docs/story-preview.gif)](https://ujjawal3464.github.io/retail-replenishment-analytics/)
 
-Watch a truck unload cartons, shoppers take them off the shelf, and the store send a new order. Change shopper traffic, delivery time, or the reorder point to see how the shelf and purchase orders respond. The simulator starts with an eight-unit order from the April 20 example. Timing and reorder settings are for demonstration.
+### [▶ Watch the narrated 3D story, then take the controls](https://ujjawal3464.github.io/retail-replenishment-analytics/)
 
-**The question.** Should a buyer keep a steady stock target or update it every week using a sales forecast?
+**The problem.** Order too little and a store loses sales. Order too much and money sits on the shelf. A late truck makes both harder.
 
-**The result.** The fixed rule filled **93.94%** of units in the simulation versus **92.42%** for the forecast-based rule, with **4.9% less inventory value**. That was a difference of two units. Both rules missed the 95% target.
+**The method.** Each week, set a stock target, subtract what's on the shelf and on the way, and order the rest. I tested a steady target against one that follows last week's sales, on 11 weeks neither had seen.
 
-**What mattered more.** When a delivery took an extra week in the project backtest, the fixed rule’s fill rate dropped to **87.12%**. [Compare all three backtest scenarios](results/policy_summary.csv)
+**The impact.** With the steady target:
 
-The project uses real sales and recorded stock from June 2025 to April 2026. We prepared the data in SQL and replayed the two ordering rules in Python across **25 store–SKU pairs and 11 test weeks**. The results are simulated. [Source data](https://doi.org/10.17632/27x8mjm8k4.1) · [Results table](results/policy_summary.csv)
+| Deliveries | Missed sales, of 132 | Sales filled |
+| --- | ---: | ---: |
+| On time | **8** | 93.9% |
+| A week late | **17** | 87.1% |
+| A week late, and planned for | **13** | 90.2% |
 
-## One stock cycle in motion
+**What it means.** Late deliveries matter far more than the choice of rule, where two missed sales is too close to call. Three of the 25 shelves take every miss.
 
-[![A truck unloads cartons, shoppers check out, stock hits three, and a five-unit reorder brings the next truck.](docs/store-preview.gif)](https://ujjawal3464.github.io/retail-replenishment-analytics/?play=1#walkthrough)
+**My decision.** Use the steady target, plan for real delivery times, and check fast-selling shelves weekly. Pilot it before any rollout, because it still falls short of the 95% goal.
+
+These are simulated results from real sales and stock records, June 2025 to April 2026. [All six results](results/policy_summary.csv) · [Source data](https://doi.org/10.17632/27x8mjm8k4.1)
 
 ## Excel reorder list preview
 
@@ -36,7 +42,7 @@ The workbook starts with zero open purchase orders as an assumption. Enter a con
 - **Methodology** explains the assumptions, the date split, and what the results can support. [Technical notes](docs/methodology.md) · [Static chart](results/inventory_tradeoff.png)
 
 <details>
-<summary>Reproduce the analysis and refresh the simulator example</summary>
+<summary>Reproduce the analysis and refresh the 3D story</summary>
 
 Use Python 3.11 or newer. Create and activate a virtual environment in your preferred shell, then run:
 
@@ -45,9 +51,10 @@ python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
 python -m replenishment
 python -m replenishment.demo
+python -m replenishment.story
 ```
 
-The pipeline verifies the checksums of the Mendeley Data v1 downloads. You can also place `retail_sales_ml_apl.csv` and `retail_inventory_ml_apl.csv` in `data/raw/` before running it. Use `--data-dir` to select a different source folder and `--output` to write results elsewhere. To view the simulator locally, run `python -m http.server 8000 --directory docs` and open `http://localhost:8000/`. The simulation logic can be checked with `node --test tests/test_simulation.mjs`.
+The pipeline verifies the checksums of the Mendeley Data v1 downloads. You can also place `retail_sales_ml_apl.csv` and `retail_inventory_ml_apl.csv` in `data/raw/` before running it. Use `--data-dir` to select a different source folder and `--output` to write results elsewhere. To view the 3D story locally, run `python -m http.server 8000 --directory docs` and open `http://localhost:8000/`. Check the 3D story against the published results with `node --test tests/*.mjs`. The earlier [single-shelf simulator](https://ujjawal3464.github.io/retail-replenishment-analytics/simulator.html) is still available.
 
 </details>
 
